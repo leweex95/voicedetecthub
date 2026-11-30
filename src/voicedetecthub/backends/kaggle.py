@@ -18,6 +18,7 @@ from ..audio import MediaInfo, probe_media, sha256_file
 from ..config import Settings
 from ..errors import (
     ArtifactError,
+    VoiceDetectHubError,
     ArtifactHashMismatchError,
     PollingError,
     RemoteBackendError,
@@ -114,22 +115,18 @@ class KaggleBackend:
             backend=Backend.KAGGLE,
             model=request.resolved_model,
         )
-        manifest = manifest.model_copy(
-            update={
-                "kernel_id": kernel_id,
-                "run_nonce": run_nonce,
-                "staged_dataset": staged.dataset_id,
-                "state": JobState.STAGING,
-                "updated_at": utc_now(),
-            }
-        )
         store.save(manifest)
 
         job_manager = JobManager(kernel_id)
         deployed = False
         try:
-            manifest = manifest.transition(JobState.STAGING)
-            store.save(manifest)
+            manifest = store.transition(
+                job_id,
+                JobState.STAGING,
+                kernel_id=kernel_id,
+                run_nonce=run_nonce,
+                staged_dataset=staged.dataset_id,
+            )
             job_manager.kernel_id = kernel_id
             job_manager.create_metadata(
                 dest_dir=str(work_dir),
@@ -159,7 +156,7 @@ class KaggleBackend:
             if not deployed:
                 raise SubmissionError("Kaggle did not accept the kernel push.")
 
-            manifest = store.load(job_id).transition(JobState.RUNNING)
+            manifest = store.transition(job_id, JobState.RUNNING)
             store.save(manifest)
 
             status = job_manager.wait_until_complete(
@@ -170,7 +167,7 @@ class KaggleBackend:
             if str(status).lower() != "complete":
                 raise PollingError(f"Kaggle kernel finished with status: {status}")
 
-            manifest = store.load(job_id).transition(JobState.RETRIEVING)
+            manifest = store.transition(job_id, JobState.RETRIEVING)
             store.save(manifest)
 
             output_dir = work_dir / "output"
@@ -197,12 +194,13 @@ class KaggleBackend:
                 raise ArtifactHashMismatchError("Staged input hash does not match remote result.")
 
             result = _build_result(result_payload, source_sha256, media, job_id, request)
-            manifest = store.load(job_id).transition(JobState.SUCCEEDED)
+            manifest = store.transition(job_id, JobState.SUCCEEDED)
             store.save(manifest)
             store.mark_cleanup(job_id, CleanupStatus.COMPLETE if _cleanup(settings, job_manager, staged) else CleanupStatus.FAILED)
             return result
         except Exception as exc:
-            sanitized = sanitize_message(str(exc))
+            is_known = isinstance(exc, VoiceDetectHubError)
+            sanitized = sanitize_message(str(exc)) if not is_known else sanitize_message(str(exc))
             try:
                 manifest = store.load(job_id)
                 if manifest.state not in {JobState.SUCCEEDED, JobState.FAILED, JobState.CANCELLED}:
@@ -222,6 +220,8 @@ class KaggleBackend:
                     kaggle_api.dataset_delete(get_kaggle_username(), staged.dataset_slug, no_confirm=True)
                 except Exception:
                     pass
+            if is_known:
+                raise
             raise RemoteBackendError(
                 f"Kaggle transcription failed: {sanitized}",
                 hint="Inspect the Kaggle kernel logs and verify GPU, dataset attachment and dependency installation.",

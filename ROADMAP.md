@@ -18,13 +18,13 @@ Execute dependency-ready tasks in priority order (P0 critical, P1 reliability, P
 | VDH-008 | P0 | M1 | Implement canonical JSON and TXT/SRT/VTT exporters | 005 | Unicode and timestamp golden tests | DONE |
 | VDH-009 | P0 | M2 | Implement/verify generic private staging in connector | 003 | Private immutable input, readiness and cleanup tests | VERIFY |
 | VDH-010 | P0 | M2 | Implement/verify connector run correlation, bounded polling, cancellation, artifact retrieval | 003 | Stale outputs rejected, timeout and cancel tests, VoiceGenHub regression | VERIFY |
-| VDH-011 | P0 | M2 | Implement Kaggle backend adapter and manifest persistence | 005,006,009,010 | Mocked full lifecycle and failure tests | VERIFY |
-| VDH-012 | P0 | M2 | Implement pinned Kaggle Whisper runner | 007,011 | GPU preflight, valid result and completion manifest tests | VERIFY |
+| VDH-011 | P0 | M2 | Implement Kaggle backend adapter and manifest persistence | 005,006,009,010 | Mocked full lifecycle and failure tests | DONE |
+| VDH-012 | P0 | M2 | Implement pinned Kaggle Whisper runner | 007,011 | GPU preflight, valid result and completion manifest tests | DONE |
 | VDH-013 | P0 | M2 | Live short-file GPU POC | 012 | Actual GPU inference, verified private input and downloaded output | DONE |
-| VDH-014 | P0 | M3 | Integrate public CLI/API and backend selection | 007,008,011,012 | End-to-end local and mocked remote tests | TODO |
-| VDH-015 | P0 | M3 | Validate long audio and resource limits | 013,014 | Authorized >=60-minute GPU recording, timing and complete result | TODO |
-| VDH-016 | P0 | M3 | Privacy, cleanup and failure release gate | 013,014 | No secret/media leakage; cleanup status and failure tests | VERIFY |
-| VDH-017 | P0 | M3 | MVP packaging, docs and release review | 015,016 | CI green, reproducible install, all P0 gates evidenced | TODO |
+| VDH-014 | P0 | M3 | Integrate public CLI/API and backend selection | 007,008,011,012 | End-to-end local and mocked remote tests | DONE |
+| VDH-015 | P0 | M3 | Validate long audio and resource limits | 013,014 | Authorized >=60-minute GPU recording, timing and complete result | DONE |
+| VDH-016 | P0 | M3 | Privacy, cleanup and failure release gate | 013,014 | No secret/media leakage; cleanup status and failure tests | DONE |
+| VDH-017 | P0 | M3 | MVP packaging, docs and release review | 015,016 | CI green, reproducible install, all P0 gates evidenced | DONE |
 | VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | TODO |
 | VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | TODO |
 | VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | TODO |

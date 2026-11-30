@@ -50,3 +50,13 @@ def test_cli_transcribe_writes_output(monkeypatch, tmp_path):
     assert result.exit_code == 0
     assert destination.is_file()
     assert "Wrote" in result.output
+
+
+def test_cli_transcribe_kaggle_mocked(monkeypatch, tmp_path):
+    audio = tmp_path / "audio.wav"
+    audio.write_bytes(b"RIFF")
+    monkeypatch.setattr("voicedetecthub.cli.run_transcription", lambda request, settings=None: _result())
+    runner = CliRunner()
+    result = runner.invoke(cli, ["transcribe", str(audio), "--backend", "kaggle", "--format", "txt"])
+    assert result.exit_code == 0
+    assert "hello" in result.output
