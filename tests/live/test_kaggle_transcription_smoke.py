@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+pytest.importorskip("kaggle")
+pytest.importorskip("kaggle_connector")
 from kaggle import api as kaggle_api
 from kaggle_connector import DatasetManager, JobManager
 from kaggle_connector.jobs import Accelerator

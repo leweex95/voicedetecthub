@@ -18,7 +18,10 @@ from voicedetecthub.errors import (
 )
 from voicedetecthub.schemas import Backend, TranscriptionRequest, WhisperModel
 from voicedetecthub.staging import StagedInput
-from kaggle_connector.errors import KernelQueuedTimeout
+try:
+    from kaggle_connector.errors import KernelQueuedTimeout
+except Exception:  # pragma: no cover - optional dependency
+    KernelQueuedTimeout = None  # type: ignore[assignment]
 
 
 RUN_NONCE = "0" * 32
@@ -354,6 +357,7 @@ def test_kaggle_backend_missing_optional_dependency(silence_wav, tmp_path, monke
         )
 
 
+@pytest.mark.skipif(KernelQueuedTimeout is None, reason="kaggle-gpu-connector is not installed")
 def test_kaggle_backend_polling_timeout(silence_wav, tmp_path, monkeypatch):
     settings = Settings.from_env({}).with_overrides(jobs_dir=tmp_path / "jobs")
     source_hash = sha256_file(silence_wav)

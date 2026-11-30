@@ -120,3 +120,10 @@ Verification: `poetry run pytest` -> 61 passed, 5 deselected; `poetry build` -> 
 Blockers/halts: none for P0. P1/P2 remain TODO/DEFERRED.
 Decisions/deviations: exception path now records cleanup status; cancel remains gated on deployment to avoid cancelling a never-deployed kernel.
 Next: VDH-018 resume and cancellation reconciliation.
+
+2026-12-01 | Agent | CI | n/a -> fixed
+Changed: `.github/workflows/ci.yml` (install dev + all extras, explicit PR triggers), guarded optional imports in `tests/test_kaggle_backend.py` and live tests.
+Verification: clean clone `poetry install --with dev --all-extras`, `poetry run pytest` -> 61 passed, 5 deselected; `poetry build` -> sdist+wheel.
+Blockers/halts: none.
+Decisions/deviations: CI now installs optional extras so collection does not fail without credentials; live tests skip cleanly when optional packages are absent.
+Next: push branch/PR or continue VDH-018.
