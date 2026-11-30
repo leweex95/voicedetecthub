@@ -18,6 +18,7 @@ from voicedetecthub.errors import (
 )
 from voicedetecthub.schemas import Backend, TranscriptionRequest, WhisperModel
 from voicedetecthub.staging import StagedInput
+from kaggle_connector.errors import KernelQueuedTimeout
 
 
 RUN_NONCE = "0" * 32
@@ -42,6 +43,8 @@ class FakeJobManager:
         self.cancelled = False
         self.deploy_result = True
         self.wait_status = "complete"
+        self.wait_exception = None
+        self.cancel_exception = None
         self.result_payload = None
         self.completion_payload = None
         self.result_hash = None
@@ -56,6 +59,8 @@ class FakeJobManager:
         return self.deploy_result
 
     def wait_until_complete(self, **kwargs: object) -> str:
+        if self.wait_exception is not None:
+            raise self.wait_exception
         if self.wait_status == "raise":
             raise RuntimeError("kernel failed")
         return self.wait_status
@@ -85,6 +90,8 @@ class FakeJobManager:
         return "fake kernel log"
 
     def cancel(self) -> None:
+        if self.cancel_exception is not None:
+            raise self.cancel_exception
         self.cancelled = True
 
 
@@ -269,6 +276,7 @@ def test_kaggle_backend_polling_failure(silence_wav, tmp_path, monkeypatch):
             source_sha256=source_hash,
             settings=settings,
         )
+    assert fake.cancelled is True
     from voicedetecthub.jobs import JobStore
 
     manifest = JobStore(settings.jobs_dir).load(JOB_ID)
@@ -335,6 +343,140 @@ def test_kaggle_backend_missing_optional_dependency(silence_wav, tmp_path, monke
     media = probe_media(
         silence_wav, max_bytes=settings.max_input_bytes, max_duration_seconds=settings.max_duration_seconds
     )
+    with pytest.raises(RemoteBackendError):
+        KaggleBackend().transcribe(
+            silence_wav,
+            request,
+            job_id=JOB_ID,
+            media=media,
+            source_sha256=source_hash,
+            settings=settings,
+        )
+
+
+def test_kaggle_backend_polling_timeout(silence_wav, tmp_path, monkeypatch):
+    settings = Settings.from_env({}).with_overrides(jobs_dir=tmp_path / "jobs")
+    source_hash = sha256_file(silence_wav)
+    fake = _install_fakes(monkeypatch, tmp_path, source_hash)
+    fake.wait_exception = KernelQueuedTimeout("queued too long")
+
+    from voicedetecthub.audio import probe_media
+
+    media = probe_media(
+        silence_wav, max_bytes=settings.max_input_bytes, max_duration_seconds=settings.max_duration_seconds
+    )
+    request = TranscriptionRequest(input=silence_wav, backend=Backend.KAGGLE, model=WhisperModel.TINY)
+    with pytest.raises(PollingError):
+        KaggleBackend().transcribe(
+            silence_wav,
+            request,
+            job_id=JOB_ID,
+            media=media,
+            source_sha256=source_hash,
+            settings=settings,
+        )
+
+    from voicedetecthub.jobs import JobStore
+
+    manifest = JobStore(settings.jobs_dir).load(JOB_ID)
+    assert manifest.state.value == "failed"
+    assert fake.cancelled is True
+
+
+def test_kaggle_backend_cleanup_failure(silence_wav, tmp_path, monkeypatch):
+    settings = Settings.from_env({}).with_overrides(jobs_dir=tmp_path / "jobs")
+    source_hash = sha256_file(silence_wav)
+    fake = _install_fakes(monkeypatch, tmp_path, source_hash)
+    fake.result_payload = _result_payload(JOB_ID, RUN_NONCE, source_hash)
+    fake.completion_payload = _completion_payload(JOB_ID, RUN_NONCE)
+    fake.cancel_exception = RuntimeError("cancel failed")
+
+    from voicedetecthub.audio import probe_media
+
+    media = probe_media(
+        silence_wav, max_bytes=settings.max_input_bytes, max_duration_seconds=settings.max_duration_seconds
+    )
+    request = TranscriptionRequest(input=silence_wav, backend=Backend.KAGGLE, model=WhisperModel.TINY)
+    result = KaggleBackend().transcribe(
+        silence_wav,
+        request,
+        job_id=JOB_ID,
+        media=media,
+        source_sha256=source_hash,
+        settings=settings,
+    )
+
+    assert result.text == "hello world"
+    from voicedetecthub.jobs import JobStore
+
+    manifest = JobStore(settings.jobs_dir).load(JOB_ID)
+    assert manifest.state.value == "succeeded"
+    assert manifest.cleanup_status.value == "failed"
+
+
+def test_kaggle_backend_stale_completion_job_id(silence_wav, tmp_path, monkeypatch):
+    settings = Settings.from_env({}).with_overrides(jobs_dir=tmp_path / "jobs")
+    source_hash = sha256_file(silence_wav)
+    fake = _install_fakes(monkeypatch, tmp_path, source_hash)
+    fake.result_payload = _result_payload(JOB_ID, RUN_NONCE, source_hash)
+    completion = _completion_payload(JOB_ID, RUN_NONCE)
+    completion["job_id"] = "other-job"
+    fake.completion_payload = completion
+
+    from voicedetecthub.audio import probe_media
+
+    media = probe_media(
+        silence_wav, max_bytes=settings.max_input_bytes, max_duration_seconds=settings.max_duration_seconds
+    )
+    request = TranscriptionRequest(input=silence_wav, backend=Backend.KAGGLE, model=WhisperModel.TINY)
+    with pytest.raises(StaleArtifactError):
+        KaggleBackend().transcribe(
+            silence_wav,
+            request,
+            job_id=JOB_ID,
+            media=media,
+            source_sha256=source_hash,
+            settings=settings,
+        )
+
+
+def test_kaggle_backend_stale_result_run_nonce(silence_wav, tmp_path, monkeypatch):
+    settings = Settings.from_env({}).with_overrides(jobs_dir=tmp_path / "jobs")
+    source_hash = sha256_file(silence_wav)
+    fake = _install_fakes(monkeypatch, tmp_path, source_hash)
+    result = _result_payload(JOB_ID, "1" * 32, source_hash)
+    fake.result_payload = result
+    fake.completion_payload = _completion_payload(JOB_ID, RUN_NONCE)
+
+    from voicedetecthub.audio import probe_media
+
+    media = probe_media(
+        silence_wav, max_bytes=settings.max_input_bytes, max_duration_seconds=settings.max_duration_seconds
+    )
+    request = TranscriptionRequest(input=silence_wav, backend=Backend.KAGGLE, model=WhisperModel.TINY)
+    with pytest.raises(StaleArtifactError):
+        KaggleBackend().transcribe(
+            silence_wav,
+            request,
+            job_id=JOB_ID,
+            media=media,
+            source_sha256=source_hash,
+            settings=settings,
+        )
+
+
+def test_kaggle_backend_missing_output(silence_wav, tmp_path, monkeypatch):
+    settings = Settings.from_env({}).with_overrides(jobs_dir=tmp_path / "jobs")
+    source_hash = sha256_file(silence_wav)
+    fake = _install_fakes(monkeypatch, tmp_path, source_hash)
+    fake.download_output = lambda name, destination: (_ for _ in ()).throw(FileNotFoundError(name))
+
+    from voicedetecthub.audio import probe_media
+
+    media = probe_media(
+        silence_wav, max_bytes=settings.max_input_bytes, max_duration_seconds=settings.max_duration_seconds
+    )
+    request = TranscriptionRequest(input=silence_wav, backend=Backend.KAGGLE, model=WhisperModel.TINY)
     with pytest.raises(RemoteBackendError):
         KaggleBackend().transcribe(
             silence_wav,

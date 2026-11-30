@@ -51,6 +51,12 @@ except Exception as exc:  # pragma: no cover
 else:
     _IMPORT_ERROR = None
 
+try:  # pragma: no cover - optional dependency
+    from kaggle_connector.errors import KaggleJobError, KernelQueuedTimeout
+except Exception:  # pragma: no cover
+    KaggleJobError = None  # type: ignore[assignment]
+    KernelQueuedTimeout = None  # type: ignore[assignment]
+
 
 def _load_runner_template() -> str:
     template_path = Path(__file__).resolve().parents[1] / "runners" / "whisper_kaggle.py"
@@ -159,11 +165,18 @@ class KaggleBackend:
             manifest = store.transition(job_id, JobState.RUNNING)
             store.save(manifest)
 
-            status = job_manager.wait_until_complete(
-                poll_interval_seconds=settings.poll_interval_seconds,
-                queued_timeout_seconds=settings.queued_timeout_seconds,
-                unknown_timeout_seconds=120,
-            )
+            try:
+                status = job_manager.wait_until_complete(
+                    poll_interval_seconds=settings.poll_interval_seconds,
+                    queued_timeout_seconds=settings.queued_timeout_seconds,
+                    unknown_timeout_seconds=120,
+                )
+            except Exception as exc:
+                if KaggleJobError is not None and isinstance(exc, KaggleJobError):
+                    raise PollingError(f"Kaggle kernel polling failed: {exc}") from exc
+                if "Timeout" in type(exc).__name__ or "Timeout" in str(exc):
+                    raise PollingError(f"Kaggle kernel polling timed out: {exc}") from exc
+                raise
             if str(status).lower() != "complete":
                 raise PollingError(f"Kaggle kernel finished with status: {status}")
 
@@ -208,18 +221,25 @@ class KaggleBackend:
                     store.save(manifest)
             except Exception:
                 pass
+            cancel_ok = True
             if deployed:
                 try:
                     job_manager.cancel()
                 except Exception:
-                    pass
-            if not settings.keep_remote_dataset:
+                    cancel_ok = False
+            dataset_ok = True
+            if not getattr(settings, "keep_remote_dataset", False):
                 try:
                     from kaggle import api as kaggle_api
 
                     kaggle_api.dataset_delete(get_kaggle_username(), staged.dataset_slug, no_confirm=True)
                 except Exception:
-                    pass
+                    dataset_ok = False
+            cleanup_ok = cancel_ok and (getattr(settings, "keep_remote_dataset", False) or dataset_ok)
+            try:
+                store.mark_cleanup(job_id, CleanupStatus.COMPLETE if cleanup_ok else CleanupStatus.FAILED)
+            except Exception:
+                pass
             if is_known:
                 raise
             raise RemoteBackendError(
