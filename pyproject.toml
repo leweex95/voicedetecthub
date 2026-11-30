@@ -1,0 +1,54 @@
+[tool.poetry]
+name = "voicedetecthub"
+version = "0.1.0"
+description = "Whisper ASR with local and Kaggle GPU backends"
+authors = ["leweex95 <csibi.levente14@gmail.com>"]
+readme = "README.md"
+packages = [{ include = "voicedetecthub", from = "src" }]
+license = "MIT"
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.14"
+click = "^8.1.0"
+pydantic = "^2.11.0"
+structlog = "^24.1.0"
+av = { version = ">=11,<19", optional = true }
+faster-whisper = { version = "^1.2.0", optional = true }
+kaggle = { version = ">=1.7.4.5,<2.0.0.0", optional = true }
+kaggle-gpu-connector = { git = "https://github.com/leweex95/kaggle-gpu-connector.git", rev = "db07d9f", optional = true }
+
+[tool.poetry.extras]
+local = ["faster-whisper", "av"]
+kaggle = ["kaggle", "kaggle-gpu-connector", "av", "six"]
+all = ["faster-whisper", "kaggle", "kaggle-gpu-connector", "av"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.0"
+pytest-cov = "^5.0.0"
+av = ">=11,<19"
+six = "*"
+
+[tool.poetry.scripts]
+voicedetecthub = "voicedetecthub.cli:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "-v --tb=short -m 'not slow and not live'"
+markers = [
+    "slow: slow test, may download or load a model",
+    "network: requires network access",
+    "live: live Kaggle execution, opt-in only",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]
+
+[tool.coverage.run]
+source = ["voicedetecthub"]
+branch = true
