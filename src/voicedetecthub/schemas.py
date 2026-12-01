@@ -416,3 +416,69 @@ class JobManifest(BaseModel):
         if error is not None:
             updates["error"] = error[:MAX_ERROR_LENGTH]
         return self.model_copy(update=updates)
+
+
+class FileOutcomeStatus(str, Enum):
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class FileOutcome(BaseModel):
+    """Outcome for one file in a batch."""
+
+    input: str
+    job_id: str
+    status: FileOutcomeStatus
+    result: TranscriptionResult | None = None
+    error: str | None = None
+    duration_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+    @property
+    def ok(self) -> bool:
+        return self.status is FileOutcomeStatus.SUCCEEDED
+
+
+class BatchManifest(BaseModel):
+    """Persisted batch manifest with per-file outcomes."""
+
+    batch_id: str
+    backend: Backend
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+    outcomes: list[FileOutcome] = Field(default_factory=list)
+
+
+class BatchResult(BaseModel):
+    """Returned result for a batch transcription run."""
+
+    batch_id: str
+    backend: Backend
+    outcomes: list[FileOutcome] = Field(default_factory=list)
+
+    @property
+    def results(self) -> list[TranscriptionResult | None]:
+        return [outcome.result for outcome in self.outcomes]
+
+    @property
+    def succeeded(self) -> int:
+        return sum(1 for outcome in self.outcomes if outcome.status is FileOutcomeStatus.SUCCEEDED)
+
+    @property
+    def failed(self) -> int:
+        return sum(1 for outcome in self.outcomes if outcome.status is FileOutcomeStatus.FAILED)
+
+    @property
+    def succeeded_outcomes(self) -> list[FileOutcome]:
+        return [outcome for outcome in self.outcomes if outcome.status is FileOutcomeStatus.SUCCEEDED]
+
+    @property
+    def failed_outcomes(self) -> list[FileOutcome]:
+        return [outcome for outcome in self.outcomes if outcome.status is FileOutcomeStatus.FAILED]
+
+
+# Compatibility aliases used by callers and tests.
+BatchOutcome = FileOutcome
+BatchFileOutcome = FileOutcome
+BatchFileResult = FileOutcome
+BatchTranscriptionResult = BatchResult

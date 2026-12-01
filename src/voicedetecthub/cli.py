@@ -1,4 +1,4 @@
-"""Command-line interface for VoiceDetectHub."""
+﻿"""Command-line interface for VoiceDetectHub."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import click
 
 from .config import Settings
 from .engine import transcribe as run_transcription
+from .engine import transcribe_batch as run_batch
 from .errors import VoiceDetectHubError
 from .exporters import export
 from .schemas import Backend, OutputFormat, TranscriptionRequest, WhisperModel
@@ -147,6 +148,58 @@ def benchmark_command(manifest_path: Path, output: Path | None, report_format: s
     )
 
 
+@cli.command("batch")
+@click.argument("input_paths", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, readable=True, path_type=Path))
+@click.option("--backend", type=click.Choice([b.value for b in Backend]), default=None, help="Execution backend.")
+@click.option("--model", type=click.Choice([m.value for m in WhisperModel]), default=None, help="Whisper model.")
+@click.option("--language", default=None, help="ISO language code or 'auto'.")
+@click.option("--output-dir", type=click.Path(file_okay=False, writable=True, path_type=Path), default=None, help="Directory for per-file JSON outputs.")
+@click.option("--jobs-dir", type=click.Path(file_okay=False, path_type=Path), default=None, help="Job manifest directory.")
+def batch_command(
+    input_paths,
+    backend,
+    model,
+    language,
+    output_dir,
+    jobs_dir,
+) -> None:
+    """Transcribe multiple local audio/video files."""
+    settings = Settings.from_env()
+    overrides = {}
+    if backend is not None:
+        overrides["default_backend"] = Backend(backend)
+    if jobs_dir is not None:
+        overrides["jobs_dir"] = jobs_dir
+    settings = settings.with_overrides(**overrides)
+
+    try:
+        result = run_batch(
+            list(input_paths),
+            settings=settings,
+            backend=Backend(backend) if backend is not None else None,
+            model=WhisperModel(model) if model is not None else None,
+            language=language,
+        )
+    except VoiceDetectHubError as exc:
+        click.echo(str(exc), err=True)
+        sys.exit(exc.exit_code)
+    except Exception as exc:  # pragma: no cover - defensive
+        click.echo(f"Unexpected error: {exc}", err=True)
+        sys.exit(1)
+
+    if output_dir is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for outcome in result.outcomes:
+            if outcome.result is not None:
+                destination = output_dir / (Path(outcome.input).stem + ".json")
+                destination.write_text(outcome.result.model_dump_json(indent=2), encoding="utf-8")
+                click.echo(f"Wrote {destination}", err=True)
+
+    click.echo(
+        f"Batch {result.batch_id}: {result.succeeded} succeeded, {result.failed} failed",
+        err=True,
+    )
+
 def main() -> None:
     try:
         cli()
@@ -157,3 +210,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
+from typing import Any
 
 from .audio import MediaInfo, probe_media, sha256_file
 from .backends.kaggle import KaggleBackend
@@ -74,3 +75,15 @@ def resume_transcription(
 def cancel_transcription(job_id: str, *, settings: Settings | None = None) -> bool:
     settings = settings or Settings.from_env()
     return KaggleBackend().cancel(job_id, settings=settings)
+
+
+def transcribe_batch(*args, **kwargs):
+    from .batch import transcribe_batch as _transcribe_batch
+
+    return _transcribe_batch(*args, **kwargs)
+
+
+batch_transcribe = transcribe_batch
+run_batch = transcribe_batch
+transcribe_files = transcribe_batch
+
