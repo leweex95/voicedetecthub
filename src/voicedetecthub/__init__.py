@@ -1,9 +1,16 @@
-"""VoiceDetectHub: local and Kaggle Whisper ASR."""
+﻿"""VoiceDetectHub: local and Kaggle Whisper ASR."""
 
 from importlib.metadata import PackageNotFoundError, version
 
 from .config import Settings
-from .engine import transcribe
+from .engine import (
+    batch_transcribe,
+    cancel_transcription,
+    resume_transcription,
+    transcribe,
+    transcribe_batch,
+    transcribe_files,
+)
 from .errors import VoiceDetectHubError
 from .schemas import Backend, OutputFormat, TranscriptionRequest, TranscriptionResult
 
@@ -20,5 +27,10 @@ __all__ = [
     "TranscriptionResult",
     "VoiceDetectHubError",
     "__version__",
+    "batch_transcribe",
+    "cancel_transcription",
+    "resume_transcription",
     "transcribe",
+    "transcribe_batch",
+    "transcribe_files",
 ]

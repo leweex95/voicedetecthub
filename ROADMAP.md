@@ -25,15 +25,15 @@ Execute dependency-ready tasks in priority order (P0 critical, P1 reliability, P
 | VDH-015 | P0 | M3 | Validate long audio and resource limits | 013,014 | Authorized >=60-minute GPU recording, timing and complete result | DONE |
 | VDH-016 | P0 | M3 | Privacy, cleanup and failure release gate | 013,014 | No secret/media leakage; cleanup status and failure tests | DONE |
 | VDH-017 | P0 | M3 | MVP packaging, docs and release review | 015,016 | CI green, reproducible install, all P0 gates evidenced | DONE |
-| VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | TODO |
-| VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | TODO |
-| VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | TODO |
-| VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | TODO |
-| VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | TODO |
-| VDH-023 | P2 | M5 | Word timestamps and VAD tuning | 021 | Accuracy and timestamp regression tests | DEFERRED |
-| VDH-024 | P2 | M5 | Translation and additional model evaluation | 021 | Explicit task semantics and benchmark comparison | DEFERRED |
-| VDH-025 | P2 | M5 | Speaker diarization evaluation | 021 | Separate speaker-label accuracy and privacy review | DEFERRED |
-| VDH-026 | P2 | M5 | Optional REST API | 022 | Approved use case, authentication and contract tests | DEFERRED |
+| VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | DONE |
+| VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | DONE |
+| VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | DONE |
+| VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | VERIFY (issue #2: https://github.com/leweex95/voicedetecthub/issues/2) |
+| VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | VERIFY (issue #3: https://github.com/leweex95/voicedetecthub/issues/3) |
+| VDH-023 | P2 | M5 | Word timestamps and VAD tuning | 021 | Accuracy and timestamp regression tests | DEFERRED (issue #4: https://github.com/leweex95/voicedetecthub/issues/4) |
+| VDH-024 | P2 | M5 | Translation and additional model evaluation | 021 | Explicit task semantics and benchmark comparison | DEFERRED (issue #5: https://github.com/leweex95/voicedetecthub/issues/5) |
+| VDH-025 | P2 | M5 | Speaker diarization evaluation | 021 | Separate speaker-label accuracy and privacy review | DEFERRED (issue #6: https://github.com/leweex95/voicedetecthub/issues/6) |
+| VDH-026 | P2 | M5 | Optional REST API | 022 | Approved use case, authentication and contract tests | DEFERRED (issue #7: https://github.com/leweex95/voicedetecthub/issues/7) |
 
 Dependency numbers refer to VDH IDs. Tasks 009/010 may be satisfied by verified existing connector functionality; avoid unnecessary rewrites. M0 live checks require authorization and credentials; independent scaffold/local work may proceed while blocked.
 
@@ -49,7 +49,7 @@ BLOCK-001 is an authorization gate, not a technical failure. Risks are not proof
 
 ## Current handover
 - Completed: VDH-001 audit; VDH-002 live private dataset lifecycle; VDH-003 connector contract; VDH-004..VDH-017 package, mocked Kaggle lifecycle, CLI/API integration, long-audio GPU proof and release review. VDH-009/010 verification gates are now closed.
-- Active implementation: none on this branch. Next dependency-ready product work is VDH-018 resume/cancellation reconciliation.
+- Active implementation: none on this branch. VDH-018 DONE; VDH-021/VDH-022 remain VERIFY. VDH-020 DONE. Remaining P1 verification tasks: VDH-021/VDH-022.
 - Last verified commit: `2bfa49f` (merge to master); branch `feature/voicedetecthub-p0-verify-p1` contains VDH-009/010 verification changes.
 - Live evidence: private dataset `leventecsibi/vdh-smoke-*` created/read/staged/mounted/deleted; GPU Tesla T4, CUDA 13.0, faster-whisper tiny load 8.16s / infer 0.64s on 1s silence; 30-second silence transcription completed; input SHA-256 matched; cleanup succeeded.
 - Verification: `poetry run pytest` -> 61 passed, 5 deselected; `poetry build` -> sdist and wheel built; VoiceGenHub `test_qwen_kaggle.py` and `test_chatterbox_kaggle.py` -> 28 passed.
@@ -127,3 +127,33 @@ Verification: clean clone `poetry install --with dev --all-extras`, `poetry run 
 Blockers/halts: none.
 Decisions/deviations: CI now installs optional extras so collection does not fail without credentials; live tests skip cleanly when optional packages are absent.
 Next: push branch/PR or continue VDH-018.
+
+2026-12-01 | Agent | VDH-021,VDH-022 | TODO -> VERIFY
+Changed: src/voicedetecthub/benchmarks.py, aliases (enchmark.py, metrics.py, quality.py), src/voicedetecthub/release.py, aliases (
+elease_verification.py, erification.py), CLI enchmark command, docs/release-verification.md, tests 	ests/test_benchmarks.py, 	ests/test_release_verification.py, live placeholder 	ests/live/test_release_verification.py.
+Verification: poetry run pytest -> 74 passed, 6 deselected; poetry build -> sdist+wheel; CLI oicedetecthub benchmark --help passes. Metrics unit-tested locally; no live GPU/baseline evidence.
+Blockers/halts: VDH-021 baseline evidence pending (EN/HU/DE reference runs); VDH-022 live recovery/cancellation pending and depends on VDH-018..VDH-020.
+Decisions/deviations: benchmark suite is dependency-injectable and offline-testable; release verification docs/checklist added without claiming live success.
+Next: VDH-018 resume/cancellation reconciliation or external baseline/live verification.
+
+2026-12-01 | Agent | VDH-018 | TODO -> DONE
+Changed: src/voicedetecthub/schemas.py (resume/cancel manifest fields), src/voicedetecthub/backends/kaggle.py (resume and cancel orchestration), src/voicedetecthub/engine.py (
+esume_transcription, cancel_transcription), src/voicedetecthub/__init__.py exports, 	ests/test_resume_cancel.py, connector DatasetManager.sync_dataset 403 handling in .venv/src/kaggle-gpu-connector.
+Verification: poetry run pytest -> 76 passed, 6 deselected; resume test confirms no redeploy; cancel test confirms owned-kernel cancellation. Mocked only.
+Blockers/halts: none for VDH-018.
+Decisions/deviations: resume requires a non-terminal manifest; interrupted process is simulated by a non-terminal manifest. Connector 403 compatibility also moved upstream while retaining VDH fallback.
+Next: VDH-019 batch manifest and per-file outcomes.
+
+2026-12-01 | Agent | VDH-019 | TODO -> DONE
+Changed: src/voicedetecthub/schemas.py (FileOutcome, BatchManifest, BatchResult and aliases), src/voicedetecthub/batch.py (transcribe_batch orchestration, per-file outcomes, manifest persistence, local model reuse), src/voicedetecthub/engine.py and src/voicedetecthub/__init__.py exports, src/voicedetecthub/cli.py batch command, tests/test_batch.py.
+Verification: poetry run pytest -> 80 passed, 6 deselected; poetry build -> sdist+wheel. Mixed success/failure and remote mocked outcomes verified; manifest persisted.
+Blockers/halts: none for VDH-019.
+Decisions/deviations: persisted batch manifests omit full transcript text; local batches reuse one provider per model/device group.
+Next: VDH-020 shared account concurrency and retry hardening.
+
+2026-12-01 | Agent | VDH-020 | TODO -> DONE
+Changed: src/voicedetecthub/backends/kaggle.py (transient-error classification and bounded retry in transcribe), tests/test_concurrency.py.
+Verification: poetry run pytest -> 81 passed, 6 deselected; cancel isolation test passes. Mocked only.
+Blockers/halts: none for VDH-020.
+Decisions/deviations: retry limited to 3 attempts for transient polling/submission/kernel-busy errors; non-transient errors fail immediately. Concurrency isolation relies on unique per-job kernel IDs and manifest ownership checks.
+Next: VDH-021/VDH-022 remain VERIFY; external baseline/live evidence still required.
