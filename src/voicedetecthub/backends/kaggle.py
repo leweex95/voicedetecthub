@@ -239,7 +239,7 @@ class KaggleBackend:
         if manifest.kernel_id:
             try:
                 JobManager(manifest.kernel_id).cancel()
-            except Exception:
+            except (Exception, SystemExit):
                 cancel_ok = False
 
         dataset_ok = True
@@ -249,7 +249,7 @@ class KaggleBackend:
 
                 username, slug = manifest.staged_dataset.split("/", 1)
                 kaggle_api.dataset_delete(username, slug, no_confirm=True)
-            except Exception:
+            except (Exception, SystemExit):
                 dataset_ok = False
 
         cleanup_ok = cancel_ok and (getattr(settings, "keep_remote_dataset", False) or dataset_ok or manifest.staged_dataset is None)
@@ -552,7 +552,7 @@ class KaggleBackend:
         if deployed:
             try:
                 job_manager.cancel()
-            except Exception:
+            except (Exception, SystemExit):
                 cancel_ok = False
         dataset_ok = True
         if not getattr(settings, "keep_remote_dataset", False):
@@ -560,7 +560,7 @@ class KaggleBackend:
                 from kaggle import api as kaggle_api
 
                 kaggle_api.dataset_delete(get_kaggle_username(), staged.dataset_slug, no_confirm=True)
-            except Exception:
+            except (Exception, SystemExit):
                 dataset_ok = False
         cleanup_ok = cancel_ok and (getattr(settings, "keep_remote_dataset", False) or dataset_ok)
         try:
@@ -578,14 +578,14 @@ class KaggleBackend:
         success = True
         try:
             job_manager.cancel()
-        except Exception:
+        except (Exception, SystemExit):
             success = False
         if not getattr(settings, "keep_remote_dataset", False):
             try:
                 from kaggle import api as kaggle_api
 
                 kaggle_api.dataset_delete(get_kaggle_username(), staged.dataset_slug, no_confirm=True)
-            except Exception:
+            except (Exception, SystemExit):
                 success = False
         return success
 
