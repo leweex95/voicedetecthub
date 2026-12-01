@@ -111,6 +111,21 @@ class KaggleBackend:
             has_video=False,
         )
 
+    def _is_transient_error(self, exc: Exception) -> bool:
+        if isinstance(exc, (PollingError, SubmissionError)):
+            return True
+        name = type(exc).__name__.lower()
+        text = str(exc).lower()
+        if "timeout" in name or "timeout" in text:
+            return True
+        if "busy" in text or "queued" in text or "connection" in text or "temporary" in text:
+            return True
+        if KernelQueuedTimeout is not None and isinstance(exc, KernelQueuedTimeout):
+            return True
+        if KaggleJobError is not None and isinstance(exc, KaggleJobError):
+            return "quota" not in text and "forbidden" not in text and "unauthorized" not in text
+        return False
+
     def transcribe(
         self,
         audio_path: Path,
@@ -123,38 +138,50 @@ class KaggleBackend:
     ) -> TranscriptionResult:
         self._optional_dependency_error()
         settings = settings or Settings.from_env()
-        store = self._store(settings)
-
-        existing = None
-        try:
-            existing = store.load(job_id)
-        except Exception:
+        max_attempts = 3
+        last_exc = None
+        for attempt in range(max_attempts):
+            store = self._store(settings)
             existing = None
+            try:
+                existing = store.load(job_id)
+            except Exception:
+                existing = None
 
-        if existing is not None:
-            if existing.state in {JobState.SUCCEEDED}:
-                cached = self._load_result(settings, job_id)
-                if cached is not None:
-                    return cached
-            if existing.state not in {JobState.FAILED, JobState.CANCELLED}:
-                return self._resume_transcription(
-                    existing,
+            try:
+                if existing is not None:
+                    if existing.state in {JobState.SUCCEEDED}:
+                        cached = self._load_result(settings, job_id)
+                        if cached is not None:
+                            return cached
+                    if existing.state not in {JobState.FAILED, JobState.CANCELLED}:
+                        return self._resume_transcription(
+                            existing,
+                            request,
+                            media=media,
+                            source_sha256=source_sha256,
+                            settings=settings,
+                            store=store,
+                        )
+
+                return self._full_transcription(
+                    audio_path,
                     request,
+                    job_id=job_id,
                     media=media,
                     source_sha256=source_sha256,
                     settings=settings,
                     store=store,
                 )
-
-        return self._full_transcription(
-            audio_path,
-            request,
-            job_id=job_id,
-            media=media,
-            source_sha256=source_sha256,
-            settings=settings,
-            store=store,
-        )
+            except Exception as exc:
+                last_exc = exc
+                if attempt >= max_attempts - 1 or not self._is_transient_error(exc):
+                    raise
+                import time
+                time.sleep(min(2 ** attempt, 4))
+        if last_exc is not None:
+            raise last_exc
+        raise RemoteBackendError("Kaggle transcription did not complete.")
 
     def resume(
         self,

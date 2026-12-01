@@ -27,7 +27,7 @@ Execute dependency-ready tasks in priority order (P0 critical, P1 reliability, P
 | VDH-017 | P0 | M3 | MVP packaging, docs and release review | 015,016 | CI green, reproducible install, all P0 gates evidenced | DONE |
 | VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | DONE |
 | VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | DONE |
-| VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | TODO |
+| VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | DONE |
 | VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | VERIFY |
 | VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | VERIFY |
 | VDH-023 | P2 | M5 | Word timestamps and VAD tuning | 021 | Accuracy and timestamp regression tests | DEFERRED |
@@ -49,7 +49,7 @@ BLOCK-001 is an authorization gate, not a technical failure. Risks are not proof
 
 ## Current handover
 - Completed: VDH-001 audit; VDH-002 live private dataset lifecycle; VDH-003 connector contract; VDH-004..VDH-017 package, mocked Kaggle lifecycle, CLI/API integration, long-audio GPU proof and release review. VDH-009/010 verification gates are now closed.
-- Active implementation: none on this branch. VDH-018 DONE; VDH-021/VDH-022 remain VERIFY. Next dependency-ready product work is VDH-020 shared account concurrency and retry hardening.
+- Active implementation: none on this branch. VDH-018 DONE; VDH-021/VDH-022 remain VERIFY. VDH-020 DONE. Remaining P1 verification tasks: VDH-021/VDH-022.
 - Last verified commit: `2bfa49f` (merge to master); branch `feature/voicedetecthub-p0-verify-p1` contains VDH-009/010 verification changes.
 - Live evidence: private dataset `leventecsibi/vdh-smoke-*` created/read/staged/mounted/deleted; GPU Tesla T4, CUDA 13.0, faster-whisper tiny load 8.16s / infer 0.64s on 1s silence; 30-second silence transcription completed; input SHA-256 matched; cleanup succeeded.
 - Verification: `poetry run pytest` -> 61 passed, 5 deselected; `poetry build` -> sdist and wheel built; VoiceGenHub `test_qwen_kaggle.py` and `test_chatterbox_kaggle.py` -> 28 passed.
@@ -150,3 +150,10 @@ Verification: poetry run pytest -> 80 passed, 6 deselected; poetry build -> sdis
 Blockers/halts: none for VDH-019.
 Decisions/deviations: persisted batch manifests omit full transcript text; local batches reuse one provider per model/device group.
 Next: VDH-020 shared account concurrency and retry hardening.
+
+2026-12-01 | Agent | VDH-020 | TODO -> DONE
+Changed: src/voicedetecthub/backends/kaggle.py (transient-error classification and bounded retry in transcribe), tests/test_concurrency.py.
+Verification: poetry run pytest -> 81 passed, 6 deselected; cancel isolation test passes. Mocked only.
+Blockers/halts: none for VDH-020.
+Decisions/deviations: retry limited to 3 attempts for transient polling/submission/kernel-busy errors; non-transient errors fail immediately. Concurrency isolation relies on unique per-job kernel IDs and manifest ownership checks.
+Next: VDH-021/VDH-022 remain VERIFY; external baseline/live evidence still required.
