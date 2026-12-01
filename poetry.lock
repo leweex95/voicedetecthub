@@ -1587,4 +1587,4 @@ local = ["av", "faster-whisper"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "9e8416986472dcde2a17730bede66251f2d6801a65ea74ad0e65e784da573439"
+content-hash = "990ad4a049d0f8096d4dacedc8b888237aff0559452ff3c9e7ac77da5cac5378"

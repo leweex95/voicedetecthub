@@ -18,11 +18,11 @@ from pathlib import Path
 
 import pytest
 
-from kaggle_connector import JobManager, get_kaggle_username, DatasetManager
-from kaggle_connector.jobs import Accelerator
 pytest.importorskip("kaggle")
 pytest.importorskip("kaggle_connector")
 from kaggle import api as kaggle_api
+from kaggle_connector import JobManager, get_kaggle_username, DatasetManager
+from kaggle_connector.jobs import Accelerator
 
 pytestmark = [pytest.mark.live, pytest.mark.network]
 

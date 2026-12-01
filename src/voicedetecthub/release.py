@@ -49,9 +49,9 @@ def collect_release_metadata() -> dict[str, Any]:
     try:
         import voicedetecthub
 
-        version = getattr(voicedetecthub, "__version__", "0.1.0")
+        version = getattr(voicedetecthub, "__version__", "1.0.0")
     except Exception:
-        version = "0.1.0"
+        version = "1.0.0"
     return {
         "package": "voicedetecthub",
         "version": version,

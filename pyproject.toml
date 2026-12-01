@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "voicedetecthub"
-version = "0.1.0"
+version = "1.0.0"
 description = "Whisper ASR with local and Kaggle GPU backends"
 authors = ["leweex95 <csibi.levente14@gmail.com>"]
 readme = "README.md"
@@ -19,7 +19,7 @@ kaggle-gpu-connector = { git = "https://github.com/leweex95/kaggle-gpu-connector
 
 [tool.poetry.extras]
 local = ["faster-whisper", "av"]
-kaggle = ["kaggle", "kaggle-gpu-connector", "av", "six"]
+kaggle = ["kaggle", "kaggle-gpu-connector", "av"]
 all = ["faster-whisper", "kaggle", "kaggle-gpu-connector", "av"]
 
 [tool.poetry.group.dev.dependencies]

@@ -17,7 +17,7 @@ from .schemas import Backend, OutputFormat, TranscriptionRequest, TranscriptionR
 try:
     __version__ = version("voicedetecthub")
 except PackageNotFoundError:
-    __version__ = "0.1.0"
+    __version__ = "1.0.0"
 
 __all__ = [
     "Backend",
