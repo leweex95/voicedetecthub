@@ -3,7 +3,7 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from .config import Settings
-from .engine import transcribe
+from .engine import cancel_transcription, resume_transcription, transcribe
 from .errors import VoiceDetectHubError
 from .schemas import Backend, OutputFormat, TranscriptionRequest, TranscriptionResult
 
@@ -20,5 +20,7 @@ __all__ = [
     "TranscriptionResult",
     "VoiceDetectHubError",
     "__version__",
+    "cancel_transcription",
+    "resume_transcription",
     "transcribe",
 ]

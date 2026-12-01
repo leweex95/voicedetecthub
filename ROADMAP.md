@@ -25,7 +25,7 @@ Execute dependency-ready tasks in priority order (P0 critical, P1 reliability, P
 | VDH-015 | P0 | M3 | Validate long audio and resource limits | 013,014 | Authorized >=60-minute GPU recording, timing and complete result | DONE |
 | VDH-016 | P0 | M3 | Privacy, cleanup and failure release gate | 013,014 | No secret/media leakage; cleanup status and failure tests | DONE |
 | VDH-017 | P0 | M3 | MVP packaging, docs and release review | 015,016 | CI green, reproducible install, all P0 gates evidenced | DONE |
-| VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | TODO |
+| VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | DONE |
 | VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | TODO |
 | VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | TODO |
 | VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | VERIFY |
@@ -49,7 +49,7 @@ BLOCK-001 is an authorization gate, not a technical failure. Risks are not proof
 
 ## Current handover
 - Completed: VDH-001 audit; VDH-002 live private dataset lifecycle; VDH-003 connector contract; VDH-004..VDH-017 package, mocked Kaggle lifecycle, CLI/API integration, long-audio GPU proof and release review. VDH-009/010 verification gates are now closed.
-- Active implementation: none on this branch. VDH-021/VDH-022 now VERIFY (benchmark suite and release verification scaffolding). Next dependency-ready product work is VDH-018 resume/cancellation reconciliation.
+- Active implementation: none on this branch. VDH-018 DONE; VDH-021/VDH-022 remain VERIFY. Next dependency-ready product work is VDH-019 batch manifest and per-file outcomes.
 - Last verified commit: `2bfa49f` (merge to master); branch `feature/voicedetecthub-p0-verify-p1` contains VDH-009/010 verification changes.
 - Live evidence: private dataset `leventecsibi/vdh-smoke-*` created/read/staged/mounted/deleted; GPU Tesla T4, CUDA 13.0, faster-whisper tiny load 8.16s / infer 0.64s on 1s silence; 30-second silence transcription completed; input SHA-256 matched; cleanup succeeded.
 - Verification: `poetry run pytest` -> 61 passed, 5 deselected; `poetry build` -> sdist and wheel built; VoiceGenHub `test_qwen_kaggle.py` and `test_chatterbox_kaggle.py` -> 28 passed.
@@ -134,3 +134,10 @@ Verification: poetry run pytest -> 74 passed, 6 deselected; poetry build -> sdis
 Blockers/halts: VDH-021 baseline evidence pending (EN/HU/DE reference runs); VDH-022 live recovery/cancellation pending and depends on VDH-018..VDH-020.
 Decisions/deviations: benchmark suite is dependency-injectable and offline-testable; release verification docs/checklist added without claiming live success.
 Next: VDH-018 resume/cancellation reconciliation or external baseline/live verification.
+
+2026-12-01 | Agent | VDH-018 | TODO -> DONE
+Changed: src/voicedetecthub/schemas.py (resume/cancel manifest fields), src/voicedetecthub/backends/kaggle.py (resume and cancel orchestration), src/voicedetecthub/engine.py (esume_transcription, cancel_transcription), src/voicedetecthub/__init__.py exports, 	ests/test_resume_cancel.py, connector DatasetManager.sync_dataset 403 handling in .venv/src/kaggle-gpu-connector.
+Verification: poetry run pytest -> 76 passed, 6 deselected; resume test confirms no redeploy; cancel test confirms owned-kernel cancellation. Mocked only.
+Blockers/halts: none for VDH-018.
+Decisions/deviations: resume requires a non-terminal manifest; interrupted process is simulated by a non-terminal manifest. Connector 403 compatibility also moved upstream while retaining VDH fallback.
+Next: VDH-019 batch manifest and per-file outcomes.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from .audio import probe_media, sha256_file
+from .audio import MediaInfo, probe_media, sha256_file
 from .backends.kaggle import KaggleBackend
 from .backends.local import LocalBackend
 from .config import Settings
@@ -51,3 +51,26 @@ def transcribe(
         source_sha256=source_sha256,
         settings=settings,
     )
+
+
+def resume_transcription(
+    job_id: str,
+    *,
+    settings: Settings | None = None,
+    request: TranscriptionRequest | None = None,
+    media: MediaInfo | None = None,
+    source_sha256: str | None = None,
+) -> TranscriptionResult:
+    settings = settings or Settings.from_env()
+    return KaggleBackend().resume(
+        job_id,
+        settings=settings,
+        request=request,
+        media=media,
+        source_sha256=source_sha256,
+    )
+
+
+def cancel_transcription(job_id: str, *, settings: Settings | None = None) -> bool:
+    settings = settings or Settings.from_env()
+    return KaggleBackend().cancel(job_id, settings=settings)

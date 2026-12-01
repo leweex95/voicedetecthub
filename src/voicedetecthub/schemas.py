@@ -369,8 +369,13 @@ class JobManifest(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
     staged_dataset: str | None = None
+    staged_input_filename: str | None = None
+    staged_input_sha256: str | None = None
     kernel_id: str | None = None
     run_nonce: str | None = None
+    source_name: str | None = None
+    source_size_bytes: int | None = Field(default=None, ge=0)
+    source_duration_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     expected_artifacts: list[ArtifactSpec] = Field(default_factory=list)
     cleanup_status: CleanupStatus = CleanupStatus.NOT_REQUESTED
     error: str | None = Field(default=None, max_length=MAX_ERROR_LENGTH)
