@@ -43,7 +43,7 @@ from ..staging import stage_private_input
 try:  # pragma: no cover - optional dependency
     from kaggle_connector import JobManager, get_kaggle_username
     from kaggle_connector.jobs import Accelerator
-except Exception as exc:  # pragma: no cover
+except (Exception, SystemExit) as exc:  # pragma: no cover
     JobManager = None  # type: ignore[assignment]
     get_kaggle_username = None  # type: ignore[assignment]
     Accelerator = None  # type: ignore[assignment]
@@ -53,7 +53,7 @@ else:
 
 try:  # pragma: no cover - optional dependency
     from kaggle_connector.errors import KaggleJobError, KernelQueuedTimeout
-except Exception:  # pragma: no cover
+except (Exception, SystemExit):  # pragma: no cover
     KaggleJobError = None  # type: ignore[assignment]
     KernelQueuedTimeout = None  # type: ignore[assignment]
 

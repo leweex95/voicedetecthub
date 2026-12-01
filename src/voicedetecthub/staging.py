@@ -21,12 +21,12 @@ from .errors import StagingError
 
 try:  # pragma: no cover - optional dependency
     from kaggle import api as kaggle_api
-except Exception:  # pragma: no cover
+except (Exception, SystemExit):  # pragma: no cover
     kaggle_api = None  # type: ignore[assignment]
 
 try:  # pragma: no cover - optional dependency
     from kaggle_connector import DatasetManager, get_kaggle_username
-except Exception:  # pragma: no cover
+except (Exception, SystemExit):  # pragma: no cover
     DatasetManager = None  # type: ignore[assignment]
     get_kaggle_username = None  # type: ignore[assignment]
 

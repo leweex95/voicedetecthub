@@ -20,7 +20,7 @@ from voicedetecthub.schemas import Backend, TranscriptionRequest, WhisperModel
 from voicedetecthub.staging import StagedInput
 try:
     from kaggle_connector.errors import KernelQueuedTimeout
-except Exception:  # pragma: no cover - optional dependency
+except (ImportError, SystemExit):  # pragma: no cover - optional dependency
     KernelQueuedTimeout = None  # type: ignore[assignment]
 
 

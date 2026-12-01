@@ -3,7 +3,10 @@ from __future__ import annotations
 import hashlib, json, time, uuid, wave
 from pathlib import Path
 import pytest
-pytest.importorskip("kaggle")
+try:
+    import kaggle  # noqa: F401
+except (ImportError, SystemExit):
+    pytest.skip("kaggle optional dependency is unavailable", allow_module_level=True)
 pytest.importorskip("kaggle_connector")
 from kaggle import api as kaggle_api
 from kaggle_connector import DatasetManager, JobManager, get_kaggle_username
