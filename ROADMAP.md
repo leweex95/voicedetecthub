@@ -28,8 +28,8 @@ Execute dependency-ready tasks in priority order (P0 critical, P1 reliability, P
 | VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | TODO |
 | VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | TODO |
 | VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | TODO |
-| VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | TODO |
-| VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | TODO |
+| VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | VERIFY |
+| VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | VERIFY |
 | VDH-023 | P2 | M5 | Word timestamps and VAD tuning | 021 | Accuracy and timestamp regression tests | DEFERRED |
 | VDH-024 | P2 | M5 | Translation and additional model evaluation | 021 | Explicit task semantics and benchmark comparison | DEFERRED |
 | VDH-025 | P2 | M5 | Speaker diarization evaluation | 021 | Separate speaker-label accuracy and privacy review | DEFERRED |
@@ -49,7 +49,7 @@ BLOCK-001 is an authorization gate, not a technical failure. Risks are not proof
 
 ## Current handover
 - Completed: VDH-001 audit; VDH-002 live private dataset lifecycle; VDH-003 connector contract; VDH-004..VDH-017 package, mocked Kaggle lifecycle, CLI/API integration, long-audio GPU proof and release review. VDH-009/010 verification gates are now closed.
-- Active implementation: none on this branch. Next dependency-ready product work is VDH-018 resume/cancellation reconciliation.
+- Active implementation: none on this branch. VDH-021/VDH-022 now VERIFY (benchmark suite and release verification scaffolding). Next dependency-ready product work is VDH-018 resume/cancellation reconciliation.
 - Last verified commit: `2bfa49f` (merge to master); branch `feature/voicedetecthub-p0-verify-p1` contains VDH-009/010 verification changes.
 - Live evidence: private dataset `leventecsibi/vdh-smoke-*` created/read/staged/mounted/deleted; GPU Tesla T4, CUDA 13.0, faster-whisper tiny load 8.16s / infer 0.64s on 1s silence; 30-second silence transcription completed; input SHA-256 matched; cleanup succeeded.
 - Verification: `poetry run pytest` -> 61 passed, 5 deselected; `poetry build` -> sdist and wheel built; VoiceGenHub `test_qwen_kaggle.py` and `test_chatterbox_kaggle.py` -> 28 passed.
@@ -127,3 +127,10 @@ Verification: clean clone `poetry install --with dev --all-extras`, `poetry run 
 Blockers/halts: none.
 Decisions/deviations: CI now installs optional extras so collection does not fail without credentials; live tests skip cleanly when optional packages are absent.
 Next: push branch/PR or continue VDH-018.
+
+2026-12-01 | Agent | VDH-021,VDH-022 | TODO -> VERIFY
+Changed: src/voicedetecthub/benchmarks.py, aliases (enchmark.py, metrics.py, quality.py), src/voicedetecthub/release.py, aliases (elease_verification.py, erification.py), CLI enchmark command, docs/release-verification.md, tests 	ests/test_benchmarks.py, 	ests/test_release_verification.py, live placeholder 	ests/live/test_release_verification.py.
+Verification: poetry run pytest -> 74 passed, 6 deselected; poetry build -> sdist+wheel; CLI oicedetecthub benchmark --help passes. Metrics unit-tested locally; no live GPU/baseline evidence.
+Blockers/halts: VDH-021 baseline evidence pending (EN/HU/DE reference runs); VDH-022 live recovery/cancellation pending and depends on VDH-018..VDH-020.
+Decisions/deviations: benchmark suite is dependency-injectable and offline-testable; release verification docs/checklist added without claiming live success.
+Next: VDH-018 resume/cancellation reconciliation or external baseline/live verification.

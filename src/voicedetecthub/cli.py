@@ -101,6 +101,52 @@ def transcribe_command(
         click.echo(f"Wrote {output}", err=True)
 
 
+@cli.command("benchmark")
+@click.option("--manifest", "manifest_path", type=click.Path(exists=True, dir_okay=False, readable=True, path_type=Path), required=True, help="JSON list of benchmark cases.")
+@click.option("--output", "-o", type=click.Path(dir_okay=False, writable=True, path_type=Path), default=None, help="Write the benchmark report to this path.")
+@click.option("--format", "report_format", type=click.Choice(["json", "csv"]), default="json", show_default=True, help="Report format.")
+def benchmark_command(manifest_path: Path, output: Path | None, report_format: str) -> None:
+    """Run a quality and performance benchmark suite."""
+    import json
+
+    from .benchmarks import BenchmarkCase, run_benchmark_suite, summarize_benchmarks, write_benchmark_report
+
+    try:
+        raw_cases = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(f"Invalid benchmark manifest: {exc}") from exc
+    if not isinstance(raw_cases, list):
+        raise click.ClickException("Benchmark manifest must be a JSON list.")
+
+    cases = []
+    for item in raw_cases:
+        if not isinstance(item, dict):
+            raise click.ClickException("Each benchmark case must be a JSON object.")
+        normalized = dict(item)
+        if "audio" in normalized and "audio_path" not in normalized:
+            normalized["audio_path"] = normalized.pop("audio")
+        cases.append(normalized)
+
+    try:
+        results = run_benchmark_suite(cases)
+    except Exception as exc:  # pragma: no cover - defensive
+        raise click.ClickException(str(exc)) from exc
+
+    summary = summarize_benchmarks(results)
+    if output is not None:
+        destination = write_benchmark_report(output, results, format=report_format)
+        click.echo(f"Wrote {destination}", err=True)
+    else:
+        click.echo(json.dumps([result.model_dump(mode="json") for result in results], ensure_ascii=False, indent=2))
+
+    click.echo(
+        "Benchmark summary: "
+        f"{summary.get('completed', 0)}/{summary.get('count', 0)} completed, "
+        f"mean WER={summary.get('mean_wer')}, mean RTF={summary.get('mean_rtf_inference')}",
+        err=True,
+    )
+
+
 def main() -> None:
     try:
         cli()
