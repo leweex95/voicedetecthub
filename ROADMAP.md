@@ -28,12 +28,12 @@ Execute dependency-ready tasks in priority order (P0 critical, P1 reliability, P
 | VDH-018 | P1 | M4 | Resume and cancellation reconciliation | 017 | Interrupted job resumes without duplicate run | DONE |
 | VDH-019 | P1 | M4 | Batch manifest and per-file outcomes | 018 | Mixed success/failure, one model load per compatible batch where feasible | DONE |
 | VDH-020 | P1 | M4 | Shared account concurrency and retry hardening | 018 | Concurrent clients cannot overwrite or cancel each other's jobs | DONE |
-| VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | VERIFY |
-| VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | VERIFY |
-| VDH-023 | P2 | M5 | Word timestamps and VAD tuning | 021 | Accuracy and timestamp regression tests | DEFERRED |
-| VDH-024 | P2 | M5 | Translation and additional model evaluation | 021 | Explicit task semantics and benchmark comparison | DEFERRED |
-| VDH-025 | P2 | M5 | Speaker diarization evaluation | 021 | Separate speaker-label accuracy and privacy review | DEFERRED |
-| VDH-026 | P2 | M5 | Optional REST API | 022 | Approved use case, authentication and contract tests | DEFERRED |
+| VDH-021 | P1 | M4 | Quality and performance benchmark suite | 017 | EN/HU/DE baseline, WER/CER, RTF, memory and end-to-end timing | VERIFY (issue #2: https://github.com/leweex95/voicedetecthub/issues/2) |
+| VDH-022 | P1 | M4 | Reliable release verification | 019,020,021 | Live recovery/cancellation, regression CI, documented limits | VERIFY (issue #3: https://github.com/leweex95/voicedetecthub/issues/3) |
+| VDH-023 | P2 | M5 | Word timestamps and VAD tuning | 021 | Accuracy and timestamp regression tests | DEFERRED (issue #4: https://github.com/leweex95/voicedetecthub/issues/4) |
+| VDH-024 | P2 | M5 | Translation and additional model evaluation | 021 | Explicit task semantics and benchmark comparison | DEFERRED (issue #5: https://github.com/leweex95/voicedetecthub/issues/5) |
+| VDH-025 | P2 | M5 | Speaker diarization evaluation | 021 | Separate speaker-label accuracy and privacy review | DEFERRED (issue #6: https://github.com/leweex95/voicedetecthub/issues/6) |
+| VDH-026 | P2 | M5 | Optional REST API | 022 | Approved use case, authentication and contract tests | DEFERRED (issue #7: https://github.com/leweex95/voicedetecthub/issues/7) |
 
 Dependency numbers refer to VDH IDs. Tasks 009/010 may be satisfied by verified existing connector functionality; avoid unnecessary rewrites. M0 live checks require authorization and credentials; independent scaffold/local work may proceed while blocked.
 
