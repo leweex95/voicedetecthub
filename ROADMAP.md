@@ -157,3 +157,10 @@ Verification: poetry run pytest -> 81 passed, 6 deselected; cancel isolation tes
 Blockers/halts: none for VDH-020.
 Decisions/deviations: retry limited to 3 attempts for transient polling/submission/kernel-busy errors; non-transient errors fail immediately. Concurrency isolation relies on unique per-job kernel IDs and manifest ownership checks.
 Next: VDH-021/VDH-022 remain VERIFY; external baseline/live evidence still required.
+
+2026-12-06 | Agent | VDH-022 (connector alignment) | VERIFY -> VERIFY
+Changed: pinned published Kaggle GPU Connector v0.3.0 commit 3b56546c21d92eea39064772d7417e429307186a in pyproject.toml and poetry.lock. Existing remote ASR implementation unchanged.
+Verification: reproduced previous Poetry lock content hash and recalculated for changed pin; Windows/Linux offline CI and package build pending. No new live GPU test.
+Blockers/halts: existing live recovery and quality gates remain VERIFY.
+Decisions/deviations: replaces D-006's feature-branch pin with published release, matching VoiceGenHub. No new STT batching implementation.
+Next: inspect CI and co-installation results before merge.
